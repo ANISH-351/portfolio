@@ -1,0 +1,490 @@
+@import 'tailwindcss';
+
+/* -------------------------------------------------------------------------
+   Design tokens — Tailwind v4 maps --color-*, --font-* into utilities
+   (e.g. bg-bg, text-muted, border-line, font-display, bg-accent/40 …).
+   Everything references semantic custom properties that flip per theme.
+------------------------------------------------------------------------- */
+@theme {
+  --color-bg: var(--bg);
+  --color-elev: var(--elev);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  /* Accent system — a single electric neon blue in dark, deeper neon in light */
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
+
+  --font-display: 'Bricolage Grotesque', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --shadow-glow: var(--glow-shadow);
+  --shadow-glow-lg: var(--glow-shadow-lg);
+}
+
+/* -------------------------------------------------------------------------
+   Theme palette — defined on :root (un-layered) so these win over the
+   @layer theme block. data-theme flips every token.
+------------------------------------------------------------------------- */
+:root,
+:root[data-theme='dark'] {
+  --bg: #06070b;
+  --elev: #0c0e16;
+  --surface: #10131d;
+  --ink: #f4f5f7;
+  --muted: #9aa1b3;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.2);
+
+  --accent: #00e5ff;
+  --accent-2: #00bfff;
+  --accent-3: #5ef5ff;
+
+  --glow-shadow: 0 0 28px rgba(0, 229, 255, 0.5), 0 0 96px rgba(0, 229, 255, 0.25);
+  --glow-shadow-lg: 0 0 60px rgba(0, 229, 255, 0.55), 0 16px 130px rgba(0, 229, 255, 0.3);
+
+  --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+  --spotlight: radial-gradient(
+    ellipse 75% 65% at 22% 26%,
+    rgba(0, 229, 255, 0.2),
+    rgba(0, 229, 255, 0.07) 45%,
+    transparent 68%
+  );
+  --vignette: rgba(6, 7, 11, 0.86);
+  --blob-opacity: 0.9;
+  --neon: #00e5ff;
+  --neon-glow: 0 0 9px rgba(0, 229, 255, 0.9);
+  --scroll-thumb: #0b3a44;
+  --scroll-thumb-hover: #0e4d5a;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f4f3ee;
+  --elev: #ffffff;
+  --surface: #ffffff;
+  --ink: #16181f;
+  --muted: #5b6373;
+  --line: rgba(22, 24, 31, 0.14);
+  --line-strong: rgba(22, 24, 31, 0.34);
+
+  --accent: #0094d9;
+  --accent-2: #0077b3;
+  --accent-3: #17b6ea;
+
+  --glow-shadow: 0 0 20px rgba(0, 148, 217, 0.4), 0 0 54px rgba(0, 148, 217, 0.2);
+  --glow-shadow-lg: 0 0 42px rgba(0, 148, 217, 0.42), 0 12px 96px rgba(0, 148, 217, 0.24);
+
+  --card-bg: linear-gradient(180deg, #ffffff, #f7f6f1);
+  --spotlight: radial-gradient(
+    ellipse 75% 65% at 22% 26%,
+    rgba(0, 148, 217, 0.14),
+    rgba(0, 148, 217, 0.06) 45%,
+    transparent 68%
+  );
+  --vignette: rgba(244, 243, 238, 0);
+  --blob-opacity: 0.45;
+  --neon: #0094d9;
+  --neon-glow: 0 0 6px rgba(0, 148, 217, 0.6);
+  --scroll-thumb: #9fd4ec;
+  --scroll-thumb-hover: #79c1e3;
+
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    --container-max: 80rem;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.5s ease, color 0.5s ease;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  /* Slim, theme-aware scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+    border: 2px solid var(--color-bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+  }
+}
+
+/* ----------------------------------------------------------------------- */
+@layer components {
+  .container-x {
+    width: min(100% - 3rem, var(--container-max, 80rem));
+    margin-inline: auto;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .h-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .grad-text {
+    background: linear-gradient(100deg, var(--color-ink) 32%, var(--color-accent) 92%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .grad-accent {
+    background: linear-gradient(120deg, var(--color-accent), var(--color-accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--color-line);
+    border-radius: 1.25rem;
+    transition: background-color 0.45s ease, border-color 0.45s ease, color 0.45s ease;
+  }
+
+  .will-transform {
+    will-change: transform;
+  }
+
+  /* Soft radial "rim light" disc behind hero portrait / big glows */
+  .glow-disc {
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-accent) 42%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent-2) 20%, transparent) 46%,
+      transparent 72%
+    );
+    filter: blur(12px);
+  }
+
+  /* Large soft light used behind the hero portrait, blobs with the mouse */
+  .hero-light {
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-accent) 30%, transparent) 0%,
+      transparent 66%
+    );
+    filter: blur(46px);
+    mix-blend-mode: screen;
+    opacity: var(--blob-opacity);
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  /* On light backgrounds, screen blending can't lighten an already-bright
+     page, so the ambient glow switches to multiply to read as a soft neon
+     tint instead of disappearing. */
+  [data-theme='light'] .hero-light {
+    mix-blend-mode: multiply;
+    opacity: 0.3;
+  }
+
+  /* Dissolve the portrait's edges into the scene on every side that meets
+     open background (top, bottom, left, right) using a CSS mask so it's
+     theme-independent — the image itself becomes transparent at its edges
+     instead of relying on a background-colour overlay that had to match the
+     theme colour and left a hard rectangular box. */
+  .hero-photo-mask {
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        #000 12%,
+        #000 86%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0%,
+        #000 9%,
+        #000 91%,
+        transparent 100%
+      );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        #000 12%,
+        #000 86%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0%,
+        #000 9%,
+        #000 91%,
+        transparent 100%
+      );
+  }
+
+  /* Fade the edges of full-bleed marquees */
+  .marquee-mask {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  /* Ghost outline words used as editorial watermarks behind sections.
+     Hollow (stroked) letters — the stroke uses the theme ink at a low-but-
+     visible opacity so it reads as a light ghost in dark mode and a dark ghost
+     in light mode, thick enough (2px) to actually show at huge text sizes. */
+  .text-outline {
+    -webkit-text-stroke: 2px color-mix(in srgb, var(--color-ink) 55%, transparent);
+    color: transparent;
+  }
+
+  .vertical-text {
+    writing-mode: vertical-rl;
+  }
+
+  /* Glare highlight for 3D tilt cards — follows the cursor via CSS vars */
+  .tilt-glare {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle at calc(50% + var(--gx, 0) * 50%) calc(50% + var(--gy, 0) * 50%),
+      color-mix(in srgb, var(--color-accent) 18%, transparent),
+      transparent 60%
+    );
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .tilt-card:hover .tilt-glare {
+    opacity: 1;
+  }
+
+  /* Fixed film-grain overlay for texture */
+  .grain {
+    position: fixed;
+    inset: -50%;
+    z-index: 60;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+  }
+  [data-theme='light'] .grain {
+    mix-blend-mode: multiply;
+    opacity: 0.05;
+  }
+
+  /* ---------------------------------------------------------------------
+     Space layer — the travelling astronaut + starfield. Fixed full-bleed,
+     sits behind section content (content is z-[2]+) but above the page bg.
+  --------------------------------------------------------------------- */
+  .astro-layer {
+    background: radial-gradient(
+      ellipse 90% 70% at 50% 30%,
+      transparent 60%,
+      color-mix(in srgb, var(--color-bg) 55%, transparent) 100%
+    );
+  }
+
+  /* Static star dots are one element holding a giant box-shadow. */
+  .astro-stars {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    will-change: transform;
+  }
+
+  /* Neon accent stars twinkle gently for ambient life. */
+  .astro-accent {
+    border-radius: 9999px;
+  }
+
+  /* Slow parallax-ish drift of the deep star layers. */
+  .astro-drift {
+    animation: astro-drift 110s linear infinite;
+  }
+  @keyframes astro-drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, -6%, 0);
+    }
+  }
+
+  .astro-twinkle {
+    animation: astro-twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes astro-twinkle {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+    50% {
+      opacity: 0.9;
+    }
+  }
+
+  /* Animated scroll-down "mouse" */
+  .mouse-icon {
+    position: relative;
+    width: 26px;
+    height: 42px;
+    border: 1.5px solid var(--color-muted);
+    border-radius: 999px;
+    padding-top: 7px;
+    display: flex;
+    justify-content: center;
+    transition: border-color 0.3s ease;
+  }
+  .mouse-icon::after {
+    content: '';
+    width: 3px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    animation: wheel-drop 1.6s ease-in-out infinite;
+  }
+  @keyframes wheel-drop {
+    0%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.4;
+    }
+    45% {
+      transform: translateY(9px);
+      opacity: 1;
+    }
+  }
+
+  /* Nav links with animated active underline */
+  .nav-link {
+    position: relative;
+    transition: color 0.3s ease, background-color 0.3s ease;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+    height: 2px;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: right;
+    background: var(--color-accent);
+    transition: transform 0.35s cubic-bezier(0.65, 0.05, 0.36, 1);
+  }
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* Underline-on-hover inline links */
+  .link-line {
+    position: relative;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    padding-bottom: 2px;
+    transition: background-size 0.35s ease;
+  }
+  .link-line:hover {
+    background-size: 100% 1px;
+  }
+
+  /* Hamburger → X */
+  .burger {
+    position: relative;
+    width: 26px;
+    height: 18px;
+  }
+  .burger span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-ink);
+    transition:
+      transform 0.35s ease,
+      opacity 0.25s ease,
+      background 0.3s ease;
+  }
+  .burger span:nth-child(1) {
+    top: 0;
+  }
+  .burger span:nth-child(2) {
+    top: 8px;
+  }
+  .burger span:nth-child(3) {
+    top: 16px;
+  }
+  .burger.open span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+    background: var(--color-accent);
+  }
+  .burger.open span:nth-child(2) {
+    opacity: 0;
+  }
+  .burger.open span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+    background: var(--color-accent);
+  }
+
+  /* Cards / shell surfaces re-tint smoothly when the theme flips */
+  header,
+  footer {
+    transition: background-color 0.45s ease, border-color 0.45s ease, color 0.45s ease;
+  }
+}
+
+/* ----------------------------------------------------------------------- */
+/* Hide scrollbars where content scrolls horizontally (mobile project rails) */
+@utility hide-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
