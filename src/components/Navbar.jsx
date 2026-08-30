@@ -3,7 +3,6 @@ import gsap, { ScrollTrigger } from '../lib/gsap'
 import { getLenis, scrollToSection } from '../lib/smoothScroll'
 import { NAV_LINKS } from '../data/content'
 import { useTheme } from '../theme/themeContext'
-import MagneticButton from './MagneticButton'
 
 function SunIcon({ show }) {
   return (
@@ -142,13 +141,6 @@ export default function Navbar() {
               </button>
             ))}
             <ThemeToggle />
-            <MagneticButton
-              as="button"
-              onClick={(e) => goTo(e, 'contact')}
-              className="rounded-full border border-accent/50 px-5 py-2 text-sm text-accent hover:bg-accent hover:text-bg"
-            >
-              Hire Me
-            </MagneticButton>
           </nav>
 
           {/* Mobile: theme toggle + burger */}
