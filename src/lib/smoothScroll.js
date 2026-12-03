@@ -1,40 +1,28 @@
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import gsap from './gsap'
-import { ScrollTrigger } from './gsap'
-import { scrollStore } from './scrollStore'
+import gsap, { ScrollTrigger } from './gsap'
 
-// Module-level singletons so Navbar / Hero can trigger smooth jumps anywhere.
+// Module-level singleton so the navbar / buttons can trigger smooth jumps.
 let lenis = null
 let rafCallback = null
 
 /**
- * Creates the Lenis smooth-scroll instance and wires it into GSAP's
- * ticker + ScrollTrigger so scrub/pins stay perfectly in sync.
+ * Creates the Lenis instance and drives it from GSAP's ticker so ScrollTrigger
+ * scrubs and pins stay perfectly in sync with the smoothed scroll.
  */
-export function setupSmoothScroll({ reducedMotion = false } = {}) {
-  if (reducedMotion || lenis) return null
+export function setupSmoothScroll() {
+  if (lenis) return lenis
 
   const instance = new Lenis({
     duration: 1.15,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     smoothWheel: true,
-    touchMultiplier: 1.6,
   })
   lenis = instance
 
-  // Keep ScrollTrigger in sync with Lenis' virtual scroll.
   instance.on('scroll', ScrollTrigger.update)
 
-  // Mirror velocity + direction into the shared store so fixed UI layers
-  // (scroll companion, progress bar) can react without extra listeners.
-  instance.on('scroll', () => {
-    scrollStore.velocity = instance?.velocity ?? 0
-    scrollStore.direction = instance?.direction ?? 0
-  })
-
-  // Note: raf closes over the local `instance`, never the mutable
-  // module variable — surviving this callback is crash-proof.
+  // Close over the local instance — never the mutable module variable.
   const raf = (time) => instance.raf(time * 1000)
   rafCallback = raf
   gsap.ticker.add(raf)
@@ -44,8 +32,6 @@ export function setupSmoothScroll({ reducedMotion = false } = {}) {
 }
 
 export function destroySmoothScroll() {
-  // MUST remove the ticker callback or it keeps firing against a dead/null
-  // instance every frame (the "null.raf" crash).
   if (rafCallback) {
     gsap.ticker.remove(rafCallback)
     rafCallback = null
@@ -61,15 +47,28 @@ export function getLenis() {
 }
 
 /**
- * Smoothly scroll to an element/selector, or jump natively when
- * smooth scrolling is disabled (reduced motion / small screens).
+ * Smoothly scroll to a section (selector or element), or to the top when
+ * `target` is falsy. Moves keyboard focus to the section for screen readers.
  */
-export function scrollToSection(target, offset = 0) {
+export function scrollToSection(target) {
   const el = typeof target === 'string' ? document.querySelector(target) : target
-  if (!el) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
   if (lenis) {
-    lenis.scrollTo(el, { offset, duration: 1.3 })
+    lenis.scrollTo(el ?? 0, { duration: 1.6 })
+  } else if (el) {
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
   } else {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
   }
+
+  if (el && typeof el.focus === 'function') el.focus({ preventScroll: true })
+}
+
+/** onClick handler for in-page anchors (href="#id"). */
+export function handleAnchorClick(event) {
+  const href = event.currentTarget.getAttribute('href')
+  if (!href || !href.startsWith('#')) return
+  event.preventDefault()
+  scrollToSection(href === '#top' ? null : href)
 }

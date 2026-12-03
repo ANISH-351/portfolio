@@ -1,7 +1,20 @@
 /**
  * Single source of truth for all portfolio content.
  * Edit anything here and every section updates automatically.
+ *
+ * TODOs (left empty on purpose — the site hides these until you fill them in):
+ *   - CONTACT.linkedin  → your LinkedIn profile URL
+ *   - CONTACT.resume    → path to a résumé PDF placed in /public (e.g. '/resume.pdf')
+ *   - PROJECTS[].image  → a screenshot for each project card
  */
+
+export const HERO = {
+  name: 'ANISH',
+  role: 'Full Stack Developer',
+  location: 'Coimbatore · Tamil Nadu',
+  stack: 'React / Next.js / Node.js / MySQL / MongoDB',
+  intro: 'Full Stack Developer based in Coimbatore — building for the web since Dec 2023.',
+}
 
 export const NAV_LINKS = [
   { id: 'about', label: 'About' },
@@ -28,7 +41,7 @@ export const ABOUT_STATS = [
   { value: '10+', label: 'Technologies shipped' },
 ]
 
-/* accent maps into the ACCENT_TEXT palette below so every group gets a hue */
+/* accent picks a hue from ACCENT_COLORS (cyan / violet / nebula pink) */
 export const SKILL_GROUPS = [
   { name: 'Frontend', accent: 0, skills: ['React.js', 'Next.js', 'JavaScript (ES6+)', 'HTML5', 'CSS3'] },
   { name: 'State Management', accent: 1, skills: ['Redux', 'Redux Toolkit'] },
@@ -49,14 +62,18 @@ export const SKILL_GROUPS = [
   },
 ]
 
-export const ACCENT_TEXT = ['text-accent', 'text-accent-2', 'text-accent-3']
-export const ACCENT_DOT = ['bg-accent', 'bg-accent-2', 'bg-accent-3']
+export const ACCENT_COLORS = ['#22d3ee', '#a78bfa', '#f472b6']
+
+export const SKILLS_COPY = {
+  lead: 'A pragmatic set picked for shipping fast and scaling clean — from database schema to polished UI.',
+}
 
 export const EXPERIENCE = {
   role: 'Full Stack Developer',
   company: 'Banyan Infotech',
   location: 'Coimbatore',
   period: 'Dec 2023 — Present',
+  highlight: '3 live production projects shipped',
   summary:
     'End-to-end development of production client applications — from system design and API development to frontend implementation and deployment.',
   points: [
@@ -69,6 +86,14 @@ export const EXPERIENCE = {
   ],
 }
 
+export const PROJECTS_COPY = {
+  lead: 'Production applications shipped for real users',
+  // Only shown where the gallery really scrolls sideways (large screens).
+  hint: 'keep scrolling, the gallery moves sideways.',
+  closing: 'Want the next project on this wall?',
+  closingCta: "Let's talk.",
+}
+
 export const PROJECTS = [
   {
     index: '01',
@@ -76,6 +101,7 @@ export const PROJECTS = [
     tag: 'Full Stack',
     live: 'https://nebula-e-com.vercel.app',
     github: 'https://github.com/ANISH-351/nebula-e-com',
+    image: null, // TODO: add a screenshot (import it from src/assets and set it here)
     tech: ['React', 'Redux', 'Tailwind', 'Express', 'MySQL'],
     bullets: [
       'Designed and built the complete full stack independently — React/Redux frontend, Express REST APIs, MySQL database.',
@@ -91,6 +117,7 @@ export const PROJECTS = [
     tag: 'B2C Platform',
     live: 'https://aammii.com',
     github: null,
+    image: null, // TODO: add a screenshot
     tech: ['React', 'Redux', 'Bootstrap', 'Node.js', 'REST APIs'],
     bullets: [
       'Contributed to the full stack of a live production shopping platform.',
@@ -105,6 +132,7 @@ export const PROJECTS = [
     tag: 'Desktop App',
     live: 'https://sales.stgroup.co.in',
     github: null,
+    image: null, // TODO: add a screenshot
     tech: ['React', 'Tailwind', 'Electron.js', 'Node.js'],
     bullets: [
       'Built a device-locked desktop app — browser users see a download prompt, only verified machine fingerprints authenticate.',
@@ -118,6 +146,7 @@ export const PROJECTS = [
     tag: 'Corporate Site',
     live: 'https://stmplastic.com',
     github: null,
+    image: null, // TODO: add a screenshot
     tech: ['Next.js', 'Tailwind CSS', 'SSR'],
     bullets: [
       'Built a company marketing site with Next.js SSR for fast time-to-first-byte and improved Google indexability.',
@@ -153,4 +182,10 @@ export const CONTACT = {
   location: 'Coimbatore, Tamil Nadu',
   github: 'https://github.com/ANISH-351',
   githubHandle: 'ANISH-351',
+  linkedin: null, // TODO: add your LinkedIn profile URL
+  resume: null, // TODO: add a résumé PDF to /public and set e.g. '/resume.pdf'
+}
+
+export const FOOTER = {
+  credit: 'Crafted with React · GSAP · Three.js',
 }
