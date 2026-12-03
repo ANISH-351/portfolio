@@ -8,13 +8,13 @@ import { TIERS } from '../../lib/quality'
 import AcademyMoon from './AcademyMoon'
 import Astronaut from './astronaut/Astronaut'
 import AsteroidBelt from './AsteroidBelt'
+import BlackHole from './BlackHole'
 import CameraRig from './CameraRig'
 import Effects from './Effects'
 import Galaxy from './Galaxy'
 import HeroPlanet from './HeroPlanet'
 import Horizon from './Horizon'
 import Nebula from './Nebula'
-import SkillOrbits from './SkillOrbits'
 import SpaceEnvironment from './SpaceEnvironment'
 import Starfield from './Starfield'
 import { STOPS } from './stations'
@@ -133,7 +133,7 @@ export default function SpaceCanvas({ tier = 'high', reduced = false }) {
       <Nebula count={config.clouds} reduced={reduced} />
 
       <HeroPlanet segments={config.segments} textureSize={config.planetTexture} reduced={reduced} />
-      <SkillOrbits reduced={reduced} />
+      <BlackHole steps={tier === 'high' ? 110 : 60} reduced={reduced} />
       <AsteroidBelt count={config.asteroids} reduced={reduced} />
       <AcademyMoon segments={config.segments} textureSize={Math.min(384, config.planetTexture)} reduced={reduced} />
       <Horizon segments={config.segments * 2} textureSize={Math.min(384, config.planetTexture)} reduced={reduced} />

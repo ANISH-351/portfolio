@@ -53,3 +53,6 @@ export function cameraKeyframes() {
 
 /** True while the camera is within `range` stops of `index` (used to skip work). */
 export const isNear = (index, range = 1.6) => Math.abs(scrollStore.stationFloat - index) < range
+
+/** The giant planet under the Contact stop (shared by Horizon + astronaut collision). */
+export const HORIZON_PLANET = { center: [0, -66, -258], radius: 61 }

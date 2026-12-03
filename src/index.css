@@ -140,7 +140,7 @@
     position: relative;
     background:
       linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 45%),
-      rgba(9, 11, 28, 0.55);
+      rgba(9, 11, 28, 0.74);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 1.5rem;
     box-shadow:
@@ -287,23 +287,37 @@
     opacity: 1;
   }
 
+  /* Text sits over a live 3D scene: give body copy a soft dark halo so it
+     stays readable over bright planets, the galaxy or the accretion disk.
+     Not on gradient text or buttons (a shadow would muddy them), glass cards
+     (they have their own backing), or masked headings (the reveal mask would
+     clip the shadow into visible boxes). */
+  main {
+    text-shadow:
+      0 0 14px rgba(4, 5, 12, 0.92),
+      0 1px 3px rgba(4, 5, 12, 0.88);
+  }
+  main .grad-text,
+  main .btn,
+  main .glass,
+  main h1,
+  main .sh-word {
+    text-shadow: none;
+  }
+
   /* Phones / tablets: text covers the whole screen, so every 3D object ends
-     up behind some copy. Soften the scene a little and give text a dark halo
-     (not on gradient text or buttons, where a shadow would muddy them). */
+     up behind some copy. Soften the scene a little. */
   @media (max-width: 1023px) {
     .canvas-layer.is-ready {
       opacity: 0.78;
     }
-    main {
-      text-shadow:
-        0 0 16px rgba(4, 5, 12, 0.95),
-        0 1px 3px rgba(4, 5, 12, 0.9);
-    }
-    main .grad-text,
-    main .btn,
-    main .glass {
-      text-shadow: none;
-    }
+  }
+
+  /* Right-click dragging the astronaut. */
+  .astro-dragging,
+  .astro-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
   }
 
   /* Portrait fades into the card instead of ending on a hard edge. */

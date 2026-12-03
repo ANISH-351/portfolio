@@ -4,7 +4,7 @@ import { AdditiveBlending, MathUtils } from 'three'
 import { scrollStore } from '../../lib/scrollStore'
 import Planet from './Planet'
 import Station from './Station'
-import { isNear } from './stations'
+import { HORIZON_PLANET, isNear } from './stations'
 import { getGlowTexture } from './textures'
 
 const SURFACE = { seed: 31, colors: ['#05081c', '#121a46', '#2c3c94', '#22d3ee'], bands: 9, turbulence: 0.5, storms: 0.25 }
@@ -15,7 +15,7 @@ const HAZE = { color: '#f472b6', intensity: 0.32, scale: 1.08 }
 
 // Placed so the horizon sits in the lower quarter of the screen at the
 // contact stop, leaving the call to action over dark space.
-const PLANET_CENTER = [0, -66, -258]
+const PLANET_CENTER = HORIZON_PLANET.center
 const SUN_Z = -420
 const SUN_START_Y = -64 // hidden below the rim
 const SUN_END_Y = -41 // just risen above it
@@ -29,9 +29,19 @@ export default function Horizon({ segments, textureSize, reduced }) {
   const sun = useRef(null)
   const corona = useRef(null)
   const streak = useRef(null)
+  const planet = useRef(null)
 
   useFrame(() => {
     if (!isNear(6, 1.7) || !sun.current) return
+    // The bright atmosphere rim fades in only as Contact arrives, so it never
+    // glares behind the Education cards while those are still on screen.
+    const glowIn = MathUtils.smoothstep(scrollStore.stationFloat, 5.62, 6.05)
+    planet.current?.traverse((obj) => {
+      const u = obj.material?.uniforms
+      if (!u?.uLimb || !u.uIntensity) return
+      if (obj.material.userData.baseIntensity === undefined) obj.material.userData.baseIntensity = u.uIntensity.value
+      u.uIntensity.value = obj.material.userData.baseIntensity * glowIn
+    })
     const p = MathUtils.clamp((scrollStore.stationFloat - 5.55) / 0.95, 0, 1)
     const eased = 1 - Math.pow(1 - p, 3)
     const y = MathUtils.lerp(SUN_START_Y, SUN_END_Y, eased)
@@ -54,11 +64,12 @@ export default function Horizon({ segments, textureSize, reduced }) {
       </sprite>
 
       <Planet
+        ref={planet}
         position={PLANET_CENTER}
         // Point the sphere's pole at the camera so the visible rim follows a
         // latitude ring (smooth silhouette even at this size).
         rotation={[0.22, 0, 0]}
-        radius={61}
+        radius={HORIZON_PLANET.radius}
         segments={segments}
         surface={SURFACE}
         textureSize={textureSize}

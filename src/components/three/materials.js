@@ -229,38 +229,3 @@ export function createRingMaterial({ inner, outer, colorA, colorB, opacity = 0.5
   })
 }
 
-/* ==========================================================================
-   Star core (skills) — hot centre fading to a violet edge.
-   ========================================================================== */
-const coreVertex = /* glsl */ `
-  varying vec3 vNormalV;
-  varying vec3 vPosV;
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vNormalV = normalize(normalMatrix * normal);
-    vPosV = mv.xyz;
-    gl_Position = projectionMatrix * mv;
-  }
-`
-
-const coreFragment = /* glsl */ `
-  uniform vec3 uCenter;
-  uniform vec3 uEdge;
-  varying vec3 vNormalV;
-  varying vec3 vPosV;
-  void main() {
-    float ndv = clamp(dot(normalize(vNormalV), normalize(-vPosV)), 0.0, 1.0);
-    vec3 col = mix(uEdge, uCenter, pow(ndv, 1.4)) * 1.15;
-    gl_FragColor = vec4(col, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`
-
-export function createCoreMaterial({ center = '#ecfeff', edge = '#7c3aed' } = {}) {
-  return new ShaderMaterial({
-    uniforms: { uCenter: { value: new Color(center) }, uEdge: { value: new Color(edge) } },
-    vertexShader: coreVertex,
-    fragmentShader: coreFragment,
-  })
-}
