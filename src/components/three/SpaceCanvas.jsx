@@ -33,7 +33,11 @@ setConsoleFunction((type, message, ...params) => {
 })
 
 /* Compile every shader up front (while the loader is still showing) so
-   nothing hitches mid-scroll, then tell the loader the scene is ready. */
+   nothing hitches mid-scroll, then tell the loader the scene is ready.
+   Stops far from the camera are hidden (see Station), and three only compiles
+   visible objects — so reveal everything for the (synchronous) compile pass,
+   otherwise each section stalls on its first appearance (seconds on
+   integrated GPUs). */
 function SceneReady() {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
@@ -45,11 +49,24 @@ function SceneReady() {
       if (!cancelled) requestAnimationFrame(() => loading.done('scene'))
     }
     loading.set('scene', 0.6)
-    if (gl.compileAsync) gl.compileAsync(scene, camera).then(finish, finish)
-    else {
-      gl.compile(scene, camera)
-      finish()
+    const hidden = []
+    scene.traverse((obj) => {
+      if (!obj.visible) {
+        hidden.push(obj)
+        obj.visible = true
+      }
+    })
+    let pending = null
+    try {
+      if (gl.compileAsync) pending = gl.compileAsync(scene, camera)
+      else gl.compile(scene, camera)
+    } finally {
+      hidden.forEach((obj) => {
+        obj.visible = false
+      })
     }
+    if (pending) pending.then(finish, finish)
+    else finish()
     return () => {
       cancelled = true
     }
@@ -122,9 +139,12 @@ export default function SpaceCanvas({ tier = 'high', reduced = false }) {
       />
 
       {/* Space is dark: almost no ambient. The astronaut carries its own sun,
-          fill and rim lights; the environment is for reflections only. */}
+          fill and rim lights; the environment is for reflections only.
+          High tier only: generating it compiles three's 256-sample GGX
+          convolution shader, which takes tens of seconds on integrated GPUs
+          under Windows (Direct3D unrolls the loop). */}
       <ambientLight intensity={0.06} />
-      <SpaceEnvironment resolution={config.envResolution} />
+      {tier === 'high' && <SpaceEnvironment resolution={config.envResolution} />}
 
       <CameraRig reduced={reduced} />
 

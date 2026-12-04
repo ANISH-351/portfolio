@@ -53,17 +53,46 @@ export const TIERS = {
   },
 }
 
+/* GPUs that can't hold a smooth frame rate on the full scene. Older Intel
+   integrated chips (HD / UHD Graphics — not Iris or Arc), entry-level mobile
+   GPUs, and software renderers start on the low tier. */
+const WEAK_GPU =
+  /swiftshader|llvmpipe|softpipe|basic render|software|intel.*\b(u?hd graphics|gma)\b|mali|powervr|videocore|adreno\D{0,6}[1-5]\d\d\b/
+/* Capable integrated GPUs (Intel Iris / Xe, AMD APUs) start on medium. */
+const MID_GPU = /intel(?!.*\barc\b)|radeon(\(tm\))? (vega|graphics)/
+
+/** The GPU's name, lower-cased (unmasked where the browser allows it); '' if unknown. */
+function gpuName() {
+  try {
+    const canvas = document.createElement('canvas')
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl')
+    if (!gl) return ''
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return String(name || '').toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
 export function detectTier() {
   if (typeof window === 'undefined') return 'high'
+  // Manual override for testing: ?quality=low | medium | high
+  const forced = new URLSearchParams(window.location.search).get('quality')
+  if (forced && TIERS[forced]) return forced
+
   const media = (q) => window.matchMedia(q).matches
   const coarse = media('(pointer: coarse)')
   const small = media('(max-width: 1023px)')
   const cores = navigator.hardwareConcurrency || 4
   const memory = navigator.deviceMemory || 8
   const saveData = Boolean(navigator.connection?.saveData)
+  const gpu = gpuName()
 
-  if (saveData || cores <= 2 || memory <= 2) return 'low'
+  if (saveData || cores <= 2 || memory <= 2 || WEAK_GPU.test(gpu)) return 'low'
   if (coarse || small) return cores <= 4 || memory <= 4 ? 'low' : 'medium'
+  if (MID_GPU.test(gpu) || cores <= 4 || memory <= 4) return 'medium'
   return 'high'
 }
 

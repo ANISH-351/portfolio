@@ -275,7 +275,11 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
   useFrame(({ camera, size }, delta) => {
     const g = holder.current
     if (!g) return
-    const dt = Math.min(delta, 1 / 20)
+    // Tracking (position, drag return, head look) runs on real time so the
+    // astronaut keeps pace with the scroll even on slow GPUs; the animation
+    // clock is bounded so a long stall doesn't jump the pose.
+    const step = Math.min(delta, 0.5)
+    const dt = Math.min(delta, 0.1)
     const s = sim.current
     const dr = drag.current
     s.t += dt * (reduced ? 0.55 : 1)
@@ -330,9 +334,9 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
       s.init = true
     } else {
       const lambda = pushed ? 5 : 2.2
-      s.local.x = MathUtils.damp(s.local.x, s.target.x, lambda, dt)
-      s.local.y = MathUtils.damp(s.local.y, s.target.y, lambda, dt)
-      s.local.z = MathUtils.damp(s.local.z, s.target.z, lambda, dt)
+      s.local.x = MathUtils.damp(s.local.x, s.target.x, lambda, step)
+      s.local.y = MathUtils.damp(s.local.y, s.target.y, lambda, step)
+      s.local.z = MathUtils.damp(s.local.z, s.target.z, lambda, step)
     }
 
     // Final guard: whatever the motion, the whole figure stays on screen.
@@ -347,8 +351,8 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
 
     // ---- orientation: face the viewer + user drag + inertial tumble ------
     if (!dr.active) {
-      dr.yaw = MathUtils.damp(dr.yaw, 0, 3, dt)
-      dr.pitch = MathUtils.damp(dr.pitch, 0, 3, dt)
+      dr.yaw = MathUtils.damp(dr.yaw, 0, 3, step)
+      dr.pitch = MathUtils.damp(dr.pitch, 0, 3, step)
     }
     s.userEuler.set(dr.pitch, dr.yaw, 0, 'YXZ')
     s.user.setFromEuler(s.userEuler)
@@ -395,8 +399,8 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
         lookYaw = MathUtils.clamp(Math.atan2(x, Math.max(z, 0.05)), -0.75, 0.75)
         lookPitch = MathUtils.clamp(-Math.atan2(y, Math.hypot(x, z)), -0.45, 0.5)
       }
-      s.look.yaw = MathUtils.damp(s.look.yaw, lookYaw, 2, dt)
-      s.look.pitch = MathUtils.damp(s.look.pitch, lookPitch, 2, dt)
+      s.look.yaw = MathUtils.damp(s.look.yaw, lookYaw, 2, step)
+      s.look.pitch = MathUtils.damp(s.look.pitch, lookPitch, 2, step)
 
       const reach = reduced ? 0 : MathUtils.smoothstep(stop, 5.55, 6.05)
       controller.update(t, dt, { amp: reduced ? 0.4 : 1, look: s.look, wave: reach })
