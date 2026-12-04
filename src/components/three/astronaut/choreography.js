@@ -38,15 +38,17 @@ export function lanesFor(wide) {
  * While a section is on screen (stop k → k+0.5) the astronaut holds its
  * lane; while the camera travels (k+0.5 → k+1) it glides to the next one.
  * The caller scrubs it with the ScrollTrigger-driven journey position.
+ *
+ * The hero follows the same rule: the camera reports stop 0.5 as soon as the
+ * page leaves the very top (see stationOf), so its lane must hold until 0.5 —
+ * otherwise the astronaut sits halfway to About whenever you're back at the top.
  */
 export function createChoreography(wide) {
   const lanes = lanesFor(wide)
   const pose = { ...lanes[0] }
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } })
   for (let k = 0; k < lanes.length - 1; k += 1) {
-    const start = k === 0 ? 0 : k + 0.5
-    const duration = k === 0 ? 1 : 0.5
-    tl.to(pose, { ...lanes[k + 1], duration }, start)
+    tl.to(pose, { ...lanes[k + 1], duration: 0.5 }, k + 0.5)
   }
   tl.to({}, { duration: 0.5 }, lanes.length - 1) // hold through the last stop
   return { tl, pose, lanes }

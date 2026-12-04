@@ -17,6 +17,40 @@ const DRAG_SPEED = 0.012 // radians per dragged pixel
 const wave = (t, period, phase = 0) => Math.sin((t / period) * TAU + phase)
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
+/* How far the figure reaches from its origin on screen — measured from the
+ * model across its whole range of tumble, limb motion and the contact wave. */
+const REACH_UP = 0.58 * ASTRONAUT_HEIGHT
+const REACH_DOWN = 0.7 * ASTRONAUT_HEIGHT
+const REACH_SIDE = 0.42 * ASTRONAUT_HEIGHT
+const DRIFT_X = 0.42 // amplitude of the sideways drift below
+const DRIFT_Y = 0.36 // amplitude of the vertical drift below
+const EDGE_PX = 12 // breathing room from the screen edges (and under the header)
+const AROUND = Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * TAU), Math.sin((i / 16) * TAU)])
+
+/** Clamp, or the midpoint when the range has collapsed. */
+const keepWithin = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)))
+
+/**
+ * Camera-space x / y range, at `depth` from the camera, inside which every
+ * part of the figure stays on screen: clear of the edges and below the header.
+ */
+function screenBox(out, depth, tanHalf, aspect, vh, header) {
+  const halfH = tanHalf * depth
+  const unit = (2 * halfH) / vh // world units per CSS pixel at this depth
+  out.maxX = halfH * aspect - EDGE_PX * unit - REACH_SIDE
+  out.minX = -out.maxX
+  out.maxY = halfH - (header + EDGE_PX) * unit - REACH_UP
+  out.minY = -halfH + EDGE_PX * unit + REACH_DOWN
+  return out
+}
+
+/** The nearest depth at which the whole figure (plus room to move) fits on screen. */
+function fitDepth(tanHalf, aspect, vw, vh, header) {
+  const tall = (REACH_UP + REACH_DOWN) / (2 * tanHalf * Math.max(0.2, 1 - (header + 2 * EDGE_PX) / vh))
+  const across = REACH_SIDE / (tanHalf * aspect * Math.max(0.2, 1 - (2 * EDGE_PX) / vw))
+  return Math.max(tall, across) * 1.3
+}
+
 class ModelBoundary extends Component {
   state = { failed: false }
 
@@ -47,27 +81,70 @@ function buildObstacles(wide) {
   ]
 }
 
+/** True if the camera-space point is outside every planet (plus margin). */
+function isClear(x, y, z, planets) {
+  for (const o of planets) {
+    const dx = x - o.x
+    const dy = y - o.y
+    const dz = z - o.z
+    if (dx * dx + dy * dy + dz * dz < o.R2) return false
+  }
+  return true
+}
+
 /**
- * If `point` is inside a planet (plus the body margin), slide it straight out
- * to the planet's surface — sideways / up / down, keeping roughly the same
- * distance from the camera, so the astronaut goes around planets instead of
- * through them (and never balloons toward the lens). Returns true if moved.
+ * If the target `q` (camera space) is inside a planet, slide it sideways / up
+ * / down — at the same depth, so it never balloons toward the lens — to the
+ * nearest clear spot that is still fully on screen (`box`). The last chosen
+ * direction is slightly preferred so it doesn't flicker between equal options.
+ * If no on-screen spot is clear, it stays put: staying visible wins.
  */
-function pushOutOfPlanets(point, obstacles, tmp) {
-  let moved = false
-  for (let pass = 0; pass < 2; pass += 1) {
-    for (const o of obstacles) {
-      const R = o.r + BODY
-      tmp.copy(point).sub(o.c)
-      const dist = tmp.length()
-      if (dist >= R) continue
-      if (dist < 1e-4) tmp.set(0, 1, 0)
-      else tmp.divideScalar(dist)
-      point.copy(o.c).addScaledVector(tmp, R)
-      moved = true
+function avoidPlanets(q, planets, box, s) {
+  if (isClear(q.x, q.y, q.z, planets)) {
+    s.avoid = -1
+    return false
+  }
+  let best = Infinity
+  let bestI = -1
+  let bx = q.x
+  let by = q.y
+  for (let i = 0; i < AROUND.length; i += 1) {
+    const [ux, uy] = AROUND[i]
+    // Walk out along (ux, uy) until clear of every planet's slice at this depth.
+    let t = 0
+    for (let pass = 0; pass < 3; pass += 1) {
+      let moved = false
+      for (const o of planets) {
+        const dz = q.z - o.z
+        const rho2 = o.R2 - dz * dz
+        if (rho2 <= 0) continue
+        const dx = q.x + ux * t - o.x
+        const dy = q.y + uy * t - o.y
+        const dd = dx * dx + dy * dy
+        if (dd >= rho2) continue
+        const b = dx * ux + dy * uy
+        t += Math.sqrt(b * b - dd + rho2) - b + 0.01
+        moved = true
+      }
+      if (!moved) break
+    }
+    const x = q.x + ux * t
+    const y = q.y + uy * t
+    if (x < box.minX || x > box.maxX || y < box.minY || y > box.maxY) continue
+    if (!isClear(x, y, q.z, planets)) continue
+    const cost = i === s.avoid ? t * 0.85 : t
+    if (cost < best) {
+      best = cost
+      bestI = i
+      bx = x
+      by = y
     }
   }
-  return moved
+  if (bestI < 0) return false
+  s.avoid = bestI
+  q.x = bx
+  q.y = by
+  return true
 }
 
 /**
@@ -111,6 +188,10 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
     tmp: new Vector3(),
     tmp2: new Vector3(),
     look: { yaw: 0, pitch: 0 },
+    box: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+    planets: [],
+    planetsFor: null,
+    avoid: -1,
   })
 
   useEffect(() => {
@@ -206,27 +287,42 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
     const p = choreo.pose
 
     const tanHalf = Math.tan(MathUtils.degToRad(camera.fov / 2))
-    const halfH = tanHalf * p.depth
-    const halfW = halfH * camera.aspect
-
-    // Keep the whole figure (incl. raised hands + drift) below the header.
+    const aspect = camera.aspect
     const vh = Math.max(1, size.height)
-    const topLimit = 1 - (2 * (headerBottom.current + 10)) / vh
-    const reachUp = (ASTRONAUT_HEIGHT * 0.62) / halfH
-    const reachDown = (ASTRONAUT_HEIGHT * 0.45) / halfH
-    const ny = MathUtils.clamp(p.ny, -1 + reachDown, Math.max(-1 + reachDown, topLimit - reachUp))
+    const header = headerBottom.current
+    // Small / squat screens: step back just enough that the figure fits.
+    const depth = Math.max(p.depth, fitDepth(tanHalf, aspect, Math.max(1, size.width), vh, header))
+    const halfH = tanHalf * depth
+    const halfW = halfH * aspect
 
+    // The lane, held far enough inside the frame that the drift can never
+    // carry any part of the figure off screen or under the header.
     const drift = reduced ? 0 : 1
-    const tx = p.nx * halfW * 0.92 + drift * (0.3 * wave(t, 9.1) + 0.12 * wave(t, 6.3, 1))
-    const ty = ny * halfH + drift * (0.26 * wave(t, 11.7, 2) + 0.1 * wave(t, 7.1, 0.4))
-    const tz = -p.depth + drift * (0.4 * wave(t, 8.3, 0.5) + 0.15 * wave(t, 12.9, 2.2))
+    let box = screenBox(s.box, depth, tanHalf, aspect, vh, header)
+    const laneX = keepWithin(p.nx * halfW * 0.92, box.minX + DRIFT_X * drift, box.maxX - DRIFT_X * drift)
+    const laneY = keepWithin(p.ny * halfH, box.minY + DRIFT_Y * drift, box.maxY - DRIFT_Y * drift)
+    const tx = laneX + drift * (0.3 * wave(t, 9.1) + 0.12 * wave(t, 6.3, 1))
+    const ty = laneY + drift * (0.26 * wave(t, 11.7, 2) + 0.1 * wave(t, 7.1, 0.4))
+    const tz = -depth + drift * (0.4 * wave(t, 8.3, 0.5) + 0.15 * wave(t, 12.9, 2.2))
 
-    // Never inside a planet: slide the target around it (world space), then
-    // back into camera space.
+    // Never inside a planet: planets in camera space, then slide the target
+    // around them to the nearest spot that is still fully on screen.
     s.inv.copy(camera.quaternion).invert()
-    s.target.set(tx, ty, tz).applyQuaternion(camera.quaternion).add(camera.position)
-    const pushed = pushOutOfPlanets(s.target, obstacles, s.tmp)
-    s.target.sub(camera.position).applyQuaternion(s.inv)
+    if (s.planetsFor !== obstacles) {
+      s.planets = obstacles.map((o) => ({ c: o.c, R2: (o.r + BODY) ** 2, x: 0, y: 0, z: 0 }))
+      s.planetsFor = obstacles
+    }
+    for (const o of s.planets) {
+      s.tmp.copy(o.c).sub(camera.position).applyQuaternion(s.inv)
+      o.x = s.tmp.x
+      o.y = s.tmp.y
+      o.z = s.tmp.z
+    }
+    s.target.set(tx, ty, tz)
+    box = screenBox(s.box, -tz, tanHalf, aspect, vh, header)
+    const pushed = avoidPlanets(s.target, s.planets, box, s)
+    s.target.x = keepWithin(s.target.x, box.minX, box.maxX)
+    s.target.y = keepWithin(s.target.y, box.minY, box.maxY)
 
     // Damped in camera space (so it never lags behind a moving camera).
     if (!s.init || reduced) {
@@ -239,11 +335,12 @@ export default function Astronaut({ url, shadows, physical, reduced }) {
       s.local.z = MathUtils.damp(s.local.z, s.target.z, lambda, dt)
     }
 
-    // Final guard: whatever the motion, the figure stays below the header.
+    // Final guard: whatever the motion, the whole figure stays on screen.
     const camDepth = -s.local.z
     if (camDepth > 0.1) {
-      const maxY = topLimit * tanHalf * camDepth - ASTRONAUT_HEIGHT * 0.62
-      if (s.local.y > maxY) s.local.y = maxY
+      box = screenBox(s.box, camDepth, tanHalf, aspect, vh, header)
+      s.local.x = keepWithin(s.local.x, box.minX, box.maxX)
+      s.local.y = keepWithin(s.local.y, box.minY, box.maxY)
     }
     s.world.copy(s.local).applyQuaternion(camera.quaternion).add(camera.position)
     g.position.copy(s.world)
