@@ -44,9 +44,7 @@ export default function CameraRig({ reduced }) {
   }, [])
 
   useFrame(({ camera }, delta) => {
-    // Real frame time (bounded only against long stalls, e.g. a background
-    // tab), so the camera keeps pace with the scroll even when frames are slow.
-    const dt = Math.min(delta, 0.5)
+    const dt = Math.min(delta, 1 / 20)
     const s = state.current
     const tmpPos = s.pos
     const tmpLook = s.look
